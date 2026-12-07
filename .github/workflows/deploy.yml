@@ -30,9 +30,6 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
-    permissions:
-      contents: read
-      id-token: write
     env:
       REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev
       IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_AR_REPOSITORY }}/cist2ics:${{ github.sha }}
@@ -45,27 +42,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Authenticate to Google Cloud
-        id: auth
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
-          token_format: access_token
+          credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+
+      - uses: google-github-actions/setup-gcloud@v2
 
       - name: Log in to Artifact Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: oauth2accesstoken
-          password: ${{ steps.auth.outputs.access_token }}
+        run: gcloud auth configure-docker "$REGISTRY" --quiet
 
       - name: Build the image
         run: ./gradlew bootBuildImage --imageName="$IMAGE"
 
       - name: Push the image
         run: docker push "$IMAGE"
-
-      - uses: google-github-actions/setup-gcloud@v2
 
       - name: Deploy to Cloud Run
         run: >-
