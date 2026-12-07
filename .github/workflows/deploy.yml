@@ -65,15 +65,12 @@ jobs:
       - name: Push the image
         run: docker push "$IMAGE"
 
+      - uses: google-github-actions/setup-gcloud@v2
+
       - name: Deploy to Cloud Run
-        uses: google-github-actions/deploy-cloudrun@v2
-        with:
-          service: ${{ vars.GCP_CLOUD_RUN_SERVICE }}
-          region: ${{ vars.GCP_REGION }}
-          image: ${{ env.IMAGE }}
-          flags: >-
-            --min-instances=0
-            --max-instances=2
-            --memory=512Mi
-            --cpu-boost
-            --port=8080
+        run: >-
+          gcloud run services update "${{ vars.GCP_CLOUD_RUN_SERVICE }}"
+          --project="${{ vars.GCP_PROJECT_ID }}"
+          --region="${{ vars.GCP_REGION }}"
+          --image="$IMAGE"
+          --quiet
