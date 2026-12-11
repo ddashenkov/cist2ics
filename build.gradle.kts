@@ -34,3 +34,8 @@ dependencies {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+tasks.bootBuildImage {
+    // The buildpack memory calculator reserves 1 MiB of stack for each thread. Its default of 250 does not fit in 512 MiB.
+    environment.put("BPE_OVERRIDE_BPL_JVM_THREAD_COUNT", "25")
+}
